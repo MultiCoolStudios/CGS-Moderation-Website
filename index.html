@@ -145,8 +145,6 @@
     <div id="list"></div>
   </main>
 </div>
-
-<!-- DETAIL -->
 <div id="detailView" hidden>
   <div class="dtop">
     <button class="btn" id="dBack">Back</button>
@@ -166,16 +164,12 @@
     <button class="btn primary" id="dResolve">Resolve</button>
   </div>
 </div>
-
 <div id="lightbox" hidden><img alt="Full size picture"></div>
-
 <footer>&copy; Chill Studio</footer>
-
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script>
-  // ====== PASTE THE SAME FIREBASE WEB CONFIG AS THE PUBLIC WEBSITE ======
   const firebaseConfig = {
     apiKey: "AIzaSyCa2E24L342lDBdAyhFzoB7clVKi-lIcyU",
     authDomain: "cgsbackend.firebaseapp.com",
@@ -187,7 +181,7 @@
   // =======================================================================
 
   const $ = (id) => document.getElementById(id);
-  const configured = firebaseConfig.apiKey !== "AIzaSyCa2E24L342lDBdAyhFzoB7clVKi-lIcyU" && typeof firebase !== "undefined";
+  const configured = firebaseConfig.apiKey !== "API_KEY" && typeof firebase !== "undefined";
   let db = null, auth = null;
   if (configured) {
     firebase.initializeApp(firebaseConfig);
@@ -216,8 +210,6 @@
     };
   };
   const typeLabel = (t) => t === "support" ? "SUPPORT" : "SUGGESTION";
-
-  // ---------- Login / logout ----------
   function showLogin() {
     stopAll();
     $("appView").hidden = true; $("detailView").hidden = true;
@@ -249,8 +241,6 @@
     if (unsubDetail) { unsubDetail(); unsubDetail = null; }
     all = []; currentId = null; currentMsg = null;
   }
-
-  // ---------- Inbox ----------
   function startList() {
     if (unsubList) unsubList();
     $("notStaff").hidden = true; $("loadErr").hidden = true;
@@ -275,7 +265,6 @@
     const t = $("uidBox").textContent;
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => { $("copyUid").textContent = "Copied"; });
   });
-
   document.querySelectorAll(".filters .btn").forEach((b) => {
     b.addEventListener("click", () => {
       filter = b.dataset.filter;
@@ -283,11 +272,8 @@
       renderList();
     });
   });
-
   const isExpired = (m) => m.expiresAt && m.expiresAt.getTime() < Date.now();
   const shown = () => all.filter((m) => !isExpired(m) && (filter === "all" || m.type === filter));
-
-  // Free replacement for Firestore TTL: whoever opens this page cleans up reports older than 7 days.
   const purging = new Set();
   async function purgeExpired() {
     let started = 0;
@@ -306,7 +292,6 @@
       }
     }
   }
-
   function renderList() {
     const list = $("list");
     list.textContent = "";
@@ -315,30 +300,23 @@
     items.forEach((m) => {
       const card = document.createElement("div");
       card.className = "msg"; card.tabIndex = 0;
-
       const row = document.createElement("div"); row.className = "row";
       const t = document.createElement("span"); t.className = "type"; t.textContent = typeLabel(m.type);
       const s = document.createElement("span");
       s.className = m.status === "resolved" ? "st-resolved" : "st-new";
       s.textContent = m.status === "resolved" ? "RESOLVED" : "NEW";
       row.appendChild(t); row.appendChild(s);
-
       const from = document.createElement("div"); from.className = "from";
       from.textContent = (m.name || "Anonymous") + (m.contact ? "  |  " + m.contact : "");
-
       const prev = document.createElement("div"); prev.className = "preview"; prev.textContent = m.message;
-
       const meta = document.createElement("div"); meta.className = "meta";
       meta.textContent = (m.imageCount ? m.imageCount + " picture" + (m.imageCount > 1 ? "s" : "") + "  |  " : "") + (m.createdAt ? fmt(m.createdAt) : "Just now");
-
       card.appendChild(row); card.appendChild(from); card.appendChild(prev); card.appendChild(meta);
       card.addEventListener("click", () => openDetail(m.id));
       card.addEventListener("keydown", (e) => { if (e.key === "Enter") openDetail(m.id); });
       list.appendChild(card);
     });
   }
-
-  // ---------- Detail ----------
   function openDetail(id) {
     currentId = id; currentMsg = null; imagesLoaded = false; deleting = false;
     $("dImages").textContent = ""; $("dImgTitle").hidden = true;
@@ -411,15 +389,13 @@
       alert("Delete failed. Are you a staff account?");
     }
   });
-
-  // ---------- Export ----------
   $("exportBtn").addEventListener("click", () => { $("exportMenu").hidden = !$("exportMenu").hidden; });
   document.addEventListener("click", (e) => {
     if (!$("exportMenu").hidden && !e.target.closest(".actions")) $("exportMenu").hidden = true;
   });
   const csvCell = (v) => {
     let s = String(v == null ? "" : v);
-    if (/^[=+\-@]/.test(s)) s = "'" + s;           // stop spreadsheet formula injection
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
     return '"' + s.replace(/"/g, '""') + '"';
   };
   const iso = (d) => d ? d.toISOString() : "";
@@ -431,7 +407,6 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   const stamp = () => new Date().toISOString().slice(0, 10);
-
   $("exportCsv").addEventListener("click", () => {
     $("exportMenu").hidden = true;
     const items = shown();
