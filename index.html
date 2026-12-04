@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CGS Moderator Inbox</title>
+<link rel="icon" type="image/png" href="images/favicon.png">
+<meta name="robots" content="noindex, nofollow">
+<style>
+  @font-face {
+    font-family: "MultiCraft";
+    src: url("fonts/MultiCraftFont.ttf") format("truetype");
+    font-display: swap;
+  }
+  :root {
+    --bg1: #0a1128; --bg2: #12234d; --bg-card: #16264f;
+    --card: rgba(255,255,255,0.06); --border: rgba(255,255,255,0.14);
+    --accent: #4da3ff; --text: #e8eefc; --muted: #9fb0d6;
+    --ok: #6ee7a0; --warn: #ffd27a; --err: #ff8a8a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    font-family: "MultiCraft", "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    background: linear-gradient(160deg, var(--bg1), var(--bg2)) fixed;
+  }
+  button, input { font-family: inherit; }
+  .btn {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 16px; font-size: 1rem; cursor: pointer;
+    transition: background .2s, border-color .2s;
+  }
+  .btn:hover { background: rgba(77,163,255,0.2); border-color: var(--accent); }
+  .btn.active { background: var(--accent); color: #04122b; border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #04122b; border-color: var(--accent); }
+  .btn.danger { border-color: var(--err); color: var(--err); }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(10,17,40,0.9); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 1.25rem; }
+  .brand img { width: 42px; height: 42px; border-radius: 10px; display: block; }
+  .actions { display: flex; gap: 10px; position: relative; flex-wrap: wrap; }
+  .menu {
+    position: absolute; right: 0; top: 48px; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px; display: grid; gap: 8px; min-width: 240px; z-index: 20;
+  }
+  main { width: 100%; max-width: 900px; margin: 0 auto; padding: 20px 16px 50px; flex: 1; }
+  .filters { display: flex; gap: 10px; margin-bottom: 16px; }
+  .filters .btn { flex: 1; }
+  .msg {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; margin-bottom: 12px; cursor: pointer;
+    transition: border-color .2s, transform .1s;
+  }
+  .msg:hover, .msg:focus { border-color: var(--accent); outline: none; }
+  .row { display: flex; justify-content: space-between; gap: 10px; }
+  .type { color: var(--accent); }
+  .st-new { color: var(--warn); }
+  .st-resolved { color: var(--ok); }
+  .from, .meta { color: var(--muted); font-size: .85rem; margin-top: 4px; }
+  .preview {
+    margin-top: 8px; line-height: 1.4; white-space: pre-wrap; word-break: break-word;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .note { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; line-height: 1.6; margin-bottom: 16px; }
+  .note.err { border-color: var(--err); }
+  .uid { display: block; margin: 10px 0; padding: 10px; background: rgba(0,0,0,.35); border-radius: 8px; word-break: break-all; user-select: all; }
+  .empty { text-align: center; color: var(--muted); padding: 30px; }
+  /* login */
+  #loginView { flex: 1; display: grid; place-items: center; padding: 20px; }
+  .login { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 26px; display: grid; gap: 12px; text-align: center; }
+  .login img { width: 96px; height: 96px; border-radius: 16px; margin: 0 auto; display: block; }
+  .login h1 { margin: 6px 0 0; }
+  .login p { margin: 0; color: var(--muted); }
+  .login input {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(0,0,0,.3); color: var(--text); font-size: 1rem;
+  }
+  .login input:focus { outline: 2px solid var(--accent); }
+  .status.err { color: var(--err); min-height: 1.2em; }
+  /* detail */
+  #detailView { position: fixed; inset: 0; z-index: 30; background: linear-gradient(160deg, var(--bg1), var(--bg2)); display: flex; flex-direction: column; }
+  .dtop { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .dbody { flex: 1; overflow-y: auto; padding: 18px 16px; width: 100%; max-width: 900px; margin: 0 auto; }
+  .dbody .line { margin: 0 0 6px; color: var(--muted); }
+  .dmsg { margin: 16px 0; font-size: 1.1rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; user-select: text; }
+  .dimgs img { display: block; max-width: 100%; border-radius: 10px; border: 1px solid var(--border); margin: 10px 0; cursor: zoom-in; }
+  .dbottom { display: flex; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--border); max-width: 900px; width: 100%; margin: 0 auto; }
+  .dbottom .btn { flex: 1; }
+  #lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.92); display: grid; place-items: center; cursor: zoom-out; }
+  #lightbox img { max-width: 96vw; max-height: 96vh; }
+  footer { text-align: center; color: var(--muted); padding: 20px; font-size: .85rem; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginView" hidden>
+  <form class="login" id="loginForm">
+    <img src="images/cgs-logo-large.png" alt="CGS logo">
+    <h1>CGS Support</h1>
+    <p>Staff login</p>
+    <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button class="btn primary" id="loginBtn" type="submit">Log in</button>
+    <div class="status err" id="loginErr" role="alert"></div>
+  </form>
+</div>
+
+<!-- INBOX -->
+<div id="appView" hidden>
+  <header>
+    <div class="brand"><img src="images/cgs-logo.png" alt="CGS logo"><span>CGS Inbox</span></div>
+    <div class="actions">
+      <button class="btn" id="exportBtn">Export</button>
+      <button class="btn" id="logoutBtn">Log out</button>
+      <div class="menu" id="exportMenu" hidden>
+        <button class="btn" id="exportCsv">CSV (text only, opens in Excel)</button>
+        <button class="btn" id="exportJson">JSON (text + pictures)</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="filters">
+      <button class="btn active" data-filter="all">All</button>
+      <button class="btn" data-filter="support">Support</button>
+      <button class="btn" data-filter="suggestion">Ideas</button>
+    </div>
+    <div class="note" id="notStaff" hidden>
+      Your account is not set up as CGS staff yet.<br>
+      Send this ID to an owner so they can add you, then press "Try again":
+      <span class="uid" id="uidBox"></span>
+      <button class="btn" id="copyUid">Copy ID</button>
+      <button class="btn primary" id="retryBtn">Try again</button>
+    </div>
+    <div class="note err" id="loadErr" hidden></div>
+    <div class="empty" id="empty" hidden>No messages</div>
+    <div id="list"></div>
+  </main>
+</div>
+
+<!-- DETAIL -->
+<div id="detailView" hidden>
+  <div class="dtop">
+    <button class="btn" id="dBack">Back</button>
+    <span class="type" id="dType"></span>
+  </div>
+  <div class="dbody">
+    <p class="line" id="dStatus"></p>
+    <p class="line" id="dFrom"></p>
+    <p class="line" id="dTime"></p>
+    <p class="line" id="dExpires"></p>
+    <div class="dmsg" id="dMessage"></div>
+    <p class="line" id="dImgTitle" hidden></p>
+    <div class="dimgs" id="dImages"></div>
+  </div>
+  <div class="dbottom">
+    <button class="btn danger" id="dDelete">Delete</button>
+    <button class="btn primary" id="dResolve">Resolve</button>
+  </div>
+</div>
+
+<div id="lightbox" hidden><img alt="Full size picture"></div>
+
+<footer>&copy; Chill Studio</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+  // ====== PASTE THE SAME FIREBASE WEB CONFIG AS THE PUBLIC WEBSITE ======
+  const firebaseConfig = {
+    apiKey: "AIzaSyCa2E24L342lDBdAyhFzoB7clVKi-lIcyU",
+    authDomain: "cgsbackend.firebaseapp.com",
+    projectId: "cgsbackend",
+    storageBucket: "cgsbackend.firebasestorage.app",
+    messagingSenderId: "cgsbackend.firebasestorage.app",
+    appId: "1:508674481561:web:062940be57c3c27132c708"
+  };
+  // =======================================================================
+
+  const $ = (id) => document.getElementById(id);
+  const configured = firebaseConfig.apiKey !== "YOUR_API_KEY" && typeof firebase !== "undefined";
+  let db = null, auth = null;
+  if (configured) {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    auth = firebase.auth();
+  }
+
+  let all = [];
+  let filter = "all";
+  let unsubList = null, unsubDetail = null;
+  let currentId = null, currentMsg = null, imagesLoaded = false, deleting = false;
+
+  const fmt = (d) => d ? d.toLocaleString() : "";
+  const toMsg = (doc) => {
+    const d = doc.data();
+    return {
+      id: doc.id,
+      type: d.type || "support",
+      name: d.name || "",
+      contact: d.contact || "",
+      message: d.message || "",
+      status: d.status || "new",
+      imageCount: d.imageCount || 0,
+      createdAt: d.createdAt && d.createdAt.toDate ? d.createdAt.toDate() : null,
+      expiresAt: d.expiresAt && d.expiresAt.toDate ? d.expiresAt.toDate() : null
+    };
+  };
+  const typeLabel = (t) => t === "support" ? "SUPPORT" : "SUGGESTION";
+
+  // ---------- Login / logout ----------
+  function showLogin() {
+    stopAll();
+    $("appView").hidden = true; $("detailView").hidden = true;
+    $("loginView").hidden = false;
+    if (!configured) { $("loginErr").textContent = "Firebase isn't configured yet. See README."; $("loginBtn").disabled = true; }
+  }
+  function showApp() {
+    $("loginView").hidden = true; $("appView").hidden = false;
+    startList();
+  }
+  if (auth) {
+    auth.onAuthStateChanged((user) => { user ? showApp() : showLogin(); });
+  } else {
+    showLogin();
+  }
+  $("loginForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!auth) return;
+    $("loginErr").textContent = "";
+    $("loginBtn").disabled = true;
+    auth.signInWithEmailAndPassword($("email").value.trim(), $("password").value)
+      .catch(() => { $("loginErr").textContent = "Login failed. Check your details."; })
+      .then(() => { $("loginBtn").disabled = false; });
+  });
+  $("logoutBtn").addEventListener("click", () => { if (auth) auth.signOut(); });
+
+  function stopAll() {
+    if (unsubList) { unsubList(); unsubList = null; }
+    if (unsubDetail) { unsubDetail(); unsubDetail = null; }
+    all = []; currentId = null; currentMsg = null;
+  }
+
+  // ---------- Inbox ----------
+  function startList() {
+    if (unsubList) unsubList();
+    $("notStaff").hidden = true; $("loadErr").hidden = true;
+    unsubList = db.collection("messages").orderBy("createdAt", "desc").onSnapshot((snap) => {
+      all = snap.docs.map(toMsg);
+      $("notStaff").hidden = true; $("loadErr").hidden = true;
+      purgeExpired();
+      renderList();
+    }, (err) => {
+      all = []; renderList();
+      if (err && err.code === "permission-denied") {
+        $("uidBox").textContent = auth.currentUser ? auth.currentUser.uid : "unknown";
+        $("notStaff").hidden = false;
+      } else {
+        $("loadErr").textContent = "Could not load messages: " + (err && err.message ? err.message : err);
+        $("loadErr").hidden = false;
+      }
+    });
+  }
+  $("retryBtn").addEventListener("click", startList);
+  $("copyUid").addEventListener("click", () => {
+    const t = $("uidBox").textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => { $("copyUid").textContent = "Copied"; });
+  });
+
+  document.querySelectorAll(".filters .btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      filter = b.dataset.filter;
+      document.querySelectorAll(".filters .btn").forEach((x) => x.classList.toggle("active", x === b));
+      renderList();
+    });
+  });
+
+  const isExpired = (m) => m.expiresAt && m.expiresAt.getTime() < Date.now();
+  const shown = () => all.filter((m) => !isExpired(m) && (filter === "all" || m.type === filter));
+
+  // Free replacement for Firestore TTL: whoever opens this page cleans up reports older than 7 days.
+  const purging = new Set();
+  async function purgeExpired() {
+    let started = 0;
+    for (const m of all.slice()) {
+      if (started >= 20) break;
+      if (isExpired(m) && !purging.has(m.id)) {
+        purging.add(m.id); started++;
+        try {
+          const ref = db.collection("messages").doc(m.id);
+          const imgs = await ref.collection("images").get();
+          const batch = db.batch();
+          imgs.forEach((d) => batch.delete(d.ref));
+          batch.delete(ref);
+          await batch.commit();
+        } catch (e) { purging.delete(m.id); }
+      }
+    }
+  }
+
+  function renderList() {
+    const list = $("list");
+    list.textContent = "";
+    const items = shown();
+    $("empty").hidden = items.length > 0 || !$("notStaff").hidden || !$("loadErr").hidden;
+    items.forEach((m) => {
+      const card = document.createElement("div");
+      card.className = "msg"; card.tabIndex = 0;
+
+      const row = document.createElement("div"); row.className = "row";
+      const t = document.createElement("span"); t.className = "type"; t.textContent = typeLabel(m.type);
+      const s = document.createElement("span");
+      s.className = m.status === "resolved" ? "st-resolved" : "st-new";
+      s.textContent = m.status === "resolved" ? "RESOLVED" : "NEW";
+      row.appendChild(t); row.appendChild(s);
+
+      const from = document.createElement("div"); from.className = "from";
+      from.textContent = (m.name || "Anonymous") + (m.contact ? "  |  " + m.contact : "");
+
+      const prev = document.createElement("div"); prev.className = "preview"; prev.textContent = m.message;
+
+      const meta = document.createElement("div"); meta.className = "meta";
+      meta.textContent = (m.imageCount ? m.imageCount + " picture" + (m.imageCount > 1 ? "s" : "") + "  |  " : "") + (m.createdAt ? fmt(m.createdAt) : "Just now");
+
+      card.appendChild(row); card.appendChild(from); card.appendChild(prev); card.appendChild(meta);
+      card.addEventListener("click", () => openDetail(m.id));
+      card.addEventListener("keydown", (e) => { if (e.key === "Enter") openDetail(m.id); });
+      list.appendChild(card);
+    });
+  }
+
+  // ---------- Detail ----------
+  function openDetail(id) {
+    currentId = id; currentMsg = null; imagesLoaded = false; deleting = false;
+    $("dImages").textContent = ""; $("dImgTitle").hidden = true;
+    $("detailView").hidden = false;
+    unsubDetail = db.collection("messages").doc(id).onSnapshot((doc) => {
+      if (!doc.exists) { if (!deleting) alert("This message no longer exists."); closeDetail(); return; }
+      currentMsg = toMsg(doc);
+      renderDetail();
+      if (!imagesLoaded && currentMsg.imageCount > 0) loadImages();
+    }, (err) => { alert("Could not open message: " + (err && err.message ? err.message : err)); closeDetail(); });
+  }
+  function closeDetail() {
+    if (unsubDetail) { unsubDetail(); unsubDetail = null; }
+    $("detailView").hidden = true; currentId = null; currentMsg = null;
+  }
+  function renderDetail() {
+    const m = currentMsg;
+    $("dType").textContent = typeLabel(m.type);
+    $("dStatus").textContent = "Status: " + (m.status === "resolved" ? "RESOLVED" : "NEW");
+    $("dStatus").style.color = m.status === "resolved" ? "var(--ok)" : "var(--warn)";
+    $("dFrom").textContent = "From: " + (m.name || "Anonymous") + (m.contact ? "   Contact: " + m.contact : "");
+    $("dTime").textContent = "Sent: " + (m.createdAt ? fmt(m.createdAt) : "just now");
+    $("dExpires").textContent = m.expiresAt ? "Auto-deletes: " + fmt(m.expiresAt) : "";
+    $("dMessage").textContent = m.message;
+    $("dResolve").textContent = m.status === "resolved" ? "Reopen" : "Resolve";
+  }
+  function loadImages() {
+    imagesLoaded = true;
+    const id = currentId;
+    $("dImgTitle").hidden = false;
+    $("dImgTitle").textContent = "Pictures (" + currentMsg.imageCount + ")";
+    db.collection("messages").doc(id).collection("images").orderBy("index").get().then((qs) => {
+      if (id !== currentId) return;
+      qs.forEach((d) => {
+        const x = d.data();
+        const img = document.createElement("img");
+        img.src = "data:" + (x.mime || "image/jpeg") + ";base64," + x.data;
+        img.alt = "Attached picture";
+        img.addEventListener("click", () => { $("lightbox").querySelector("img").src = img.src; $("lightbox").hidden = false; });
+        $("dImages").appendChild(img);
+      });
+    }).catch(() => { imagesLoaded = false; $("dImgTitle").textContent = "Could not load pictures"; });
+  }
+  $("lightbox").addEventListener("click", () => { $("lightbox").hidden = true; });
+  $("dBack").addEventListener("click", closeDetail);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { if (!$("lightbox").hidden) $("lightbox").hidden = true; else if (!$("detailView").hidden) closeDetail(); }
+  });
+  $("dResolve").addEventListener("click", () => {
+    if (!currentMsg) return;
+    const next = currentMsg.status === "resolved" ? "new" : "resolved";
+    $("dResolve").disabled = true;
+    db.collection("messages").doc(currentId).update({ status: next })
+      .catch(() => alert("Update failed. Are you a staff account?"))
+      .then(() => { $("dResolve").disabled = false; });
+  });
+  $("dDelete").addEventListener("click", async () => {
+    if (!currentMsg || !confirm("Delete this message? This can't be undone.")) return;
+    const id = currentId;
+    deleting = true;
+    try {
+      const imgs = await db.collection("messages").doc(id).collection("images").get();
+      const batch = db.batch();
+      imgs.forEach((d) => batch.delete(d.ref));
+      batch.delete(db.collection("messages").doc(id));
+      await batch.commit();
+      closeDetail();
+    } catch (e) {
+      deleting = false;
+      alert("Delete failed. Are you a staff account?");
+    }
+  });
+
+  // ---------- Export ----------
+  $("exportBtn").addEventListener("click", () => { $("exportMenu").hidden = !$("exportMenu").hidden; });
+  document.addEventListener("click", (e) => {
+    if (!$("exportMenu").hidden && !e.target.closest(".actions")) $("exportMenu").hidden = true;
+  });
+  const csvCell = (v) => {
+    let s = String(v == null ? "" : v);
+    if (/^[=+\-@]/.test(s)) s = "'" + s;           // stop spreadsheet formula injection
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const iso = (d) => d ? d.toISOString() : "";
+  function download(text, mime, name) {
+    const blob = new Blob([text], { type: mime });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  const stamp = () => new Date().toISOString().slice(0, 10);
+
+  $("exportCsv").addEventListener("click", () => {
+    $("exportMenu").hidden = true;
+    const items = shown();
+    if (!items.length) return alert("Nothing to export.");
+    const rows = ["id,type,status,name,contact,created_at,expires_at,pictures,message"];
+    items.forEach((m) => rows.push([m.id, m.type, m.status, m.name, m.contact, iso(m.createdAt), iso(m.expiresAt), m.imageCount, m.message].map(csvCell).join(",")));
+    download("﻿" + rows.join("\r\n") + "\r\n", "text/csv;charset=utf-8", "cgs-logs-" + stamp() + ".csv");
+  });
+  $("exportJson").addEventListener("click", async () => {
+    $("exportMenu").hidden = true;
+    const items = shown();
+    if (!items.length) return alert("Nothing to export.");
+    $("exportBtn").disabled = true; $("exportBtn").textContent = "Exporting...";
+    try {
+      const out = await Promise.all(items.map(async (m) => {
+        const pictures = [];
+        if (m.imageCount > 0) {
+          const qs = await db.collection("messages").doc(m.id).collection("images").orderBy("index").get();
+          qs.forEach((d) => { const x = d.data(); pictures.push("data:" + (x.mime || "image/jpeg") + ";base64," + x.data); });
+        }
+        return { id: m.id, type: m.type, status: m.status, name: m.name, contact: m.contact, message: m.message,
+                 createdAt: iso(m.createdAt), expiresAt: iso(m.expiresAt), pictures: pictures };
+      }));
+      download(JSON.stringify({ exportedAt: new Date().toISOString(), count: out.length, messages: out }, null, 2),
+               "application/json", "cgs-logs-" + stamp() + ".json");
+    } catch (e) {
+      alert("Export failed: " + (e && e.message ? e.message : e));
+    } finally {
+      $("exportBtn").disabled = false; $("exportBtn").textContent = "Export";
+    }
+  });
+</script>
+</body>
+</html>
