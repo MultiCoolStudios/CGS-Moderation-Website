@@ -85,7 +85,6 @@
   }
   .login input:focus { outline: 2px solid var(--accent); }
   .status.err { color: var(--err); min-height: 1.2em; }
-  /* detail */
   #detailView { position: fixed; inset: 0; z-index: 30; background: linear-gradient(160deg, var(--bg1), var(--bg2)); display: flex; flex-direction: column; }
   .dtop { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
   .dbody { flex: 1; overflow-y: auto; padding: 18px 16px; width: 100%; max-width: 900px; margin: 0 auto; }
@@ -100,8 +99,6 @@
 </style>
 </head>
 <body>
-
-<!-- LOGIN -->
 <div id="loginView" hidden>
   <form class="login" id="loginForm">
     <img src="images/cgs-logo-large.png" alt="CGS logo">
@@ -113,8 +110,6 @@
     <div class="status err" id="loginErr" role="alert"></div>
   </form>
 </div>
-
-<!-- INBOX -->
 <div id="appView" hidden>
   <header>
     <div class="brand"><img src="images/cgs-logo.png" alt="CGS logo"><span>CGS Inbox</span></div>
@@ -178,8 +173,6 @@
     messagingSenderId: "cgsbackend.firebasestorage.app",
     appId: "1:508674481561:web:062940be57c3c27132c708"
   };
-  // =======================================================================
-
   const $ = (id) => document.getElementById(id);
   const configured = typeof firebase !== "undefined";
   let db = null, auth = null;
@@ -188,12 +181,10 @@
     db = firebase.firestore();
     auth = firebase.auth();
   }
-
   let all = [];
   let filter = "all";
   let unsubList = null, unsubDetail = null;
   let currentId = null, currentMsg = null, imagesLoaded = false, deleting = false;
-
   const fmt = (d) => d ? d.toLocaleString() : "";
   const toMsg = (doc) => {
     const d = doc.data();
@@ -235,7 +226,6 @@
       .then(() => { $("loginBtn").disabled = false; });
   });
   $("logoutBtn").addEventListener("click", () => { if (auth) auth.signOut(); });
-
   function stopAll() {
     if (unsubList) { unsubList(); unsubList = null; }
     if (unsubDetail) { unsubDetail(); unsubDetail = null; }
