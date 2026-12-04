@@ -181,7 +181,7 @@
   // =======================================================================
 
   const $ = (id) => document.getElementById(id);
-  const configured = firebaseConfig.apiKey !== "API_KEY" && typeof firebase !== "undefined";
+  const configured = typeof firebase !== "undefined";
   let db = null, auth = null;
   if (configured) {
     firebase.initializeApp(firebaseConfig);
